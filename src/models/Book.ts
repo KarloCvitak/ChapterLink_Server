@@ -27,7 +27,7 @@ export class Book
         book_id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
         google_books_id: { type: DataTypes.STRING, allowNull: false, unique: true },
         title: { type: DataTypes.STRING, allowNull: false },
-        cover_image: { type: DataTypes.STRING, allowNull: true },
+        cover_image: { type: DataTypes.TEXT, allowNull: true },
         published_date: { type: DataTypes.STRING, allowNull: true },
       },
       { sequelize, tableName: 'knjige', timestamps: false }

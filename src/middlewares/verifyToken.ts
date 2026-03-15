@@ -19,7 +19,7 @@ export const verifyToken = (req: AuthRequest, res: Response, next: NextFunction)
   const token = authHeader?.split(' ')[1];
 
   if (!token) {
-    res.status(403).json({ success: false, message: 'No token provided.' });
+    res.status(403).json({ status: 'Error', message: 'No token provided.' });
     return;
   }
 
@@ -27,6 +27,6 @@ export const verifyToken = (req: AuthRequest, res: Response, next: NextFunction)
     req.decoded = jwt.verify(token, config.secret) as DecodedToken;
     next();
   } catch {
-    res.status(403).json({ success: false, message: 'Failed to authenticate token.' });
+    res.status(403).json({ status: 'Error', message: 'Failed to authenticate token.' });
   }
 };

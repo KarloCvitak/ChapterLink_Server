@@ -7,6 +7,7 @@ import { Author } from './Author';
 import { Review } from './Review';
 import { Like } from './Like';
 import { Comment } from './Comment';
+import { CommentVote } from './CommentVote';
 import { Follow } from './Follow';
 import { Status } from './Status';
 import { UserBook } from './UserBook';
@@ -25,6 +26,12 @@ const sequelize = new Sequelize(
     host: config.pool.host,
     dialect: 'mysql',
     logging: false,
+    pool: {
+      max: 10,
+      min: 2,
+      acquire: 30000,
+      idle: 10000,
+    },
   }
 );
 
@@ -35,6 +42,7 @@ Author.initModel(sequelize);
 Review.initModel(sequelize);
 Like.initModel(sequelize);
 Comment.initModel(sequelize);
+CommentVote.initModel(sequelize);
 Follow.initModel(sequelize);
 Status.initModel(sequelize);
 UserBook.initModel(sequelize);
@@ -75,9 +83,23 @@ Comment.belongsTo(Review, { foreignKey: 'critic_id' });
 User.hasMany(Comment, { foreignKey: 'user_id' });
 Comment.belongsTo(User, { foreignKey: 'user_id' });
 
+// Comment <-> CommentVote
+Comment.hasMany(CommentVote, { foreignKey: 'comment_id' });
+CommentVote.belongsTo(Comment, { foreignKey: 'comment_id' });
+
+// User <-> CommentVote
+User.hasMany(CommentVote, { foreignKey: 'user_id' });
+CommentVote.belongsTo(User, { foreignKey: 'user_id' });
+
 // User <-> Role (many-to-many via UserRole)
 User.belongsToMany(Role, { through: UserRole, foreignKey: 'user_id', otherKey: 'role_id' });
 Role.belongsToMany(User, { through: UserRole, foreignKey: 'role_id', otherKey: 'user_id' });
+
+// UserRole direct associations (needed for include in UserRole.findAll)
+UserRole.belongsTo(User, { foreignKey: 'user_id' });
+UserRole.belongsTo(Role, { foreignKey: 'role_id' });
+User.hasMany(UserRole, { foreignKey: 'user_id' });
+Role.hasMany(UserRole, { foreignKey: 'role_id' });
 
 // User <-> UserBook
 User.hasMany(UserBook, { foreignKey: 'user_id' });
@@ -127,6 +149,7 @@ export {
   Review,
   Like,
   Comment,
+  CommentVote,
   Follow,
   Status,
   UserBook,
