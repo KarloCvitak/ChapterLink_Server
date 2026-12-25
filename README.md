@@ -12,7 +12,7 @@ REST API backend for ChapterLink — a social book-tracking application. Built w
 | Framework | Express 4 |
 | ORM | Sequelize 6 (MySQL2 dialect) |
 | Language | TypeScript 5 (strict) |
-| Auth | JWT (jsonwebtoken) |
+| Auth | JWT (fast-jwt) |
 | Password hashing | bcrypt (rounds = 12) |
 | Dev server | ts-node + nodemon |
 
@@ -68,7 +68,7 @@ src/
 ### Prerequisites
 
 - Node.js 20+
-- MySQL 8+
+- Docker with the Compose plugin
 - npm
 
 ### Install dependencies
@@ -83,7 +83,10 @@ Copy `.env.example` to `.env` and fill in the values:
 
 ```bash
 cp .env.example .env
+openssl rand -base64 32
 ```
+
+Set `SECRET` in `.env` to the generated value before starting the server.
 
 | Variable | Description | Default |
 |---|---|---|
@@ -94,6 +97,32 @@ cp .env.example .env
 | `DB_PASSWORD` | MySQL password | `root` |
 | `DB_NAME` | Database name | `chapterlink` |
 | `ALLOWED_ORIGIN` | CORS allowed origin | `http://localhost:4200` |
+
+### Start the database
+
+Start the MySQL 8 database in Docker:
+
+```bash
+docker compose up -d db
+```
+
+The container imports `sql_dump.sql` when its data volume is first created and
+keeps database changes in the `mysql-data` volume. The database is published
+only on `127.0.0.1:3306`, matching the default `DB_HOST=localhost` in `.env`.
+The dump uses anonymized seed accounts with intentionally unusable password
+hashes; register an account to test login.
+Wait until it is healthy with `docker compose ps`, then run the backend with
+`npm start`.
+
+To stop the database without removing its data:
+
+```bash
+docker compose down
+```
+
+To also delete the local database data and re-import the SQL dump on the next
+start, use `docker compose down -v`. This permanently removes the data in the
+Docker volume.
 
 ### Run in development
 

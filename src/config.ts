@@ -1,16 +1,20 @@
 import 'dotenv/config';
 
 const secret = process.env['SECRET'];
-if (!secret) {
-  if (process.env['NODE_ENV'] === 'production') {
-    throw new Error('SECRET environment variable is required in production. Set it in your .env file.');
-  }
-  console.warn('[WARNING] SECRET env var not set — using insecure default. Set SECRET in your .env file before deploying.');
+if (
+  !secret ||
+  secret !== secret.trim() ||
+  Buffer.byteLength(secret, 'utf8') < 32 ||
+  secret === 'change_this_to_a_long_random_string'
+) {
+  throw new Error(
+    'SECRET must be a unique random value of at least 32 bytes. Generate one with: openssl rand -base64 32'
+  );
 }
 
 const config = {
   port: Number(process.env['PORT']) || 3000,
-  secret: secret ?? 'supersecretkey',
+  secret,
   allowedOrigin: process.env['ALLOWED_ORIGIN'] ?? 'http://localhost:4200',
   pool: {
     host: process.env['DB_HOST'] ?? 'localhost',

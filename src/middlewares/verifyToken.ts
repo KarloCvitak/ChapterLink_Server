@@ -1,6 +1,11 @@
 import { Request, Response, NextFunction } from 'express';
-import jwt from 'jsonwebtoken';
+import { createVerifier } from 'fast-jwt';
 import config from '../config';
+
+const verifyJwt = createVerifier({
+  key: config.secret,
+  algorithms: ['HS256', 'HS384', 'HS512'],
+});
 
 export interface DecodedToken {
   id: number;
@@ -24,7 +29,7 @@ export const verifyToken = (req: AuthRequest, res: Response, next: NextFunction)
   }
 
   try {
-    req.decoded = jwt.verify(token, config.secret) as DecodedToken;
+    req.decoded = verifyJwt(token) as DecodedToken;
     next();
   } catch {
     res.status(403).json({ status: 'Error', message: 'Failed to authenticate token.' });

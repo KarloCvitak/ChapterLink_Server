@@ -1,7 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import crypto from 'crypto';
 import bcrypt from 'bcrypt';
-import jwt from 'jsonwebtoken';
+import { createSigner } from 'fast-jwt';
 import { User, Role, UserRole } from '../models';
 import config from '../config';
 import { verifyToken, AuthRequest } from '../middlewares/verifyToken';
@@ -13,6 +13,17 @@ const router = Router();
 const loginLimiter      = createRateLimit(10, 15 * 60 * 1000);  // 10 req / 15 min
 const registerLimiter   = createRateLimit(5,  60 * 60 * 1000);  // 5 req / hour
 const impersonateLimiter = createRateLimit(10, 15 * 60 * 1000); // 10 req / 15 min
+
+const signAccessToken = createSigner({
+  key: config.secret,
+  algorithm: 'HS256',
+  expiresIn: '24h',
+});
+const signImpersonationToken = createSigner({
+  key: config.secret,
+  algorithm: 'HS256',
+  expiresIn: '2h',
+});
 
 /** Detects legacy SHA-256 hash so existing users can still log in during migration */
 const isBcryptHash = (hash: string): boolean =>
@@ -101,11 +112,7 @@ router.post('/login', loginLimiter, async (req: Request, res: Response, next: Ne
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const roles = ((user as any).Roles ?? []).map((r: Role) => r.role_name) as string[];
-    const token = jwt.sign(
-      { id: user.user_id, email: user.email, roles },
-      config.secret,
-      { expiresIn: '24h' }
-    );
+    const token = signAccessToken({ id: user.user_id, email: user.email, roles });
 
     res.json({ status: 'OK', token });
   } catch (e: unknown) {
@@ -147,11 +154,12 @@ router.post('/impersonate', impersonateLimiter, verifyToken, async (req: AuthReq
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const roles = ((target as any).Roles ?? []).map((r: Role) => r.role_name) as string[];
-    const token = jwt.sign(
-      { id: target.user_id, email: target.email, roles, impersonatedBy: caller.id },
-      config.secret,
-      { expiresIn: '2h' }
-    );
+    const token = signImpersonationToken({
+      id: target.user_id,
+      email: target.email,
+      roles,
+      impersonatedBy: caller.id,
+    });
 
     console.warn(`[AUDIT] impersonate: admin user_id=${caller.id} (${caller.email}) impersonated user_id=${target.user_id} (${target.email}) at ${new Date().toISOString()}`);
     res.json({ status: 'OK', token, username: target.username });
